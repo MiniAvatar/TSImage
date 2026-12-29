@@ -24,14 +24,12 @@
   $('views').querySelector('[href="#picks"]').setAttribute('aria-current','page')
   $('result').textContent=count+' 篇 · '+count+' 图'
   content.innerHTML=`<div id="wall" class="grid" data-seed="picks"><div id="pick-methods" class="pick-label" tabindex="-1"><h2>方法主图</h2><span>${methods} 张</span>${caption}</div>${cards}</div>`
-  const bytes=JSON.parse($('preview-bytes')?.textContent || '{}')
-  const images=[...content.querySelectorAll('img[data-src]')]
-  const visible=images.filter(i=>i.getBoundingClientRect().top<innerHeight+12)
-  for (const im of visible) {
-    const id=im.closest('[data-key]').dataset.key
-    if (bytes[id]) im.dataset.backup=im.dataset.src
-    im.src=bytes[id]?'data:image/webp;base64,'+bytes[id]:im.dataset.src
-    im.removeAttribute('data-src')
+  if (!c.embedded) {
+    const images=[...content.querySelectorAll('img[data-src]')]
+    for (const im of images.filter(i=>i.getBoundingClientRect().top<innerHeight+12)) {
+      im.src=im.dataset.src
+      im.removeAttribute('data-src')
+    }
   }
   performance.mark('atlas-first')
 })()

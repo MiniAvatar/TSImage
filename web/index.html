@@ -10,6 +10,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="从 @@COUNT@@ 张论文图中浏览时序建模方法、可视化和论文出处，按论文出现频次探索。">
 <meta name="theme-color" content="#ffffff">
+<link rel="preload" href="@@CORE@@" as="script" fetchpriority="low">
 <link rel="icon" type="image/svg+xml" href="@@FAVICON@@">
 <style>@@STYLE@@</style>
 <script type="application/json" id="config">@@CONFIG@@</script>
@@ -56,11 +57,12 @@
 <main id="content" class="wrap" tabindex="-1">
   <noscript>启用 JavaScript 后即可浏览图库。</noscript>
 </main>
-@@FIRST_IMAGES@@<script id="atlas-first">@@START@@</script>
-<script defer src="@@UI@@/app.js"></script>
+<script id="atlas-first">@@START@@</script>
+@@FIRST_IMAGES@@
 <div id="tray" hidden></div>
 <button data-do="top" id="backtop" class="icon-btn" title="回到顶部" aria-label="回到顶部" hidden>↑</button>
 <dialog id="viewer" aria-labelledby="view-heading"></dialog>
 <div id="message" role="status" hidden></div>
+@@APP@@
 </body>
 </html>

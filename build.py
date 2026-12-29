@@ -353,6 +353,22 @@ def index_source(d, location, entry, edition, config, local=None, palettes=None)
     config['totals'] = [meta['articles'],meta['figures'],meta['mains'],meta['covered']]
     return core
 
+def preview_batches(lead, origin, dest):
+    script = (WEB/'batch.js').read_text('utf8').strip()
+    for start in range(0,min(9,len(lead)),3):
+        items = {}
+        for row, *_ in lead[start:start+3]:
+            key = row[0]
+            avif = origin/'avif'/(key+'.avif')
+            data = (dest/'368'/(key+'.webp')).read_bytes()
+            kind = 'webp'
+            if avif.is_file() and origin in avif.resolve().parents and avif.stat().st_size < len(data):
+                candidate = avif.read_bytes()
+                if candidate[4:12] == b'ftypavif':
+                    data, kind = candidate, 'avif'
+            items[key] = 'data:image/'+kind+';base64,'+base64.b64encode(data).decode('ascii')
+        yield '<script type="application/json">'+js(items)+'</script><script>'+script+'</script>'
+
 def build(opts):
     dest = Path(opts.dest)
     static = dest/'atlas'
@@ -465,14 +481,16 @@ def build(opts):
         doc = doc.replace('@@STYLE@@',(WEB/'style.css').read_text('utf8').strip())
         doc = doc.replace('@@START@@',(WEB/'first.js').read_text('utf8').strip())
         embedded = ''
+        app = '<script defer src="'+ui+'/app.js"></script>'
         if preview_root:
-            previews = {}
-            for row, *_ in conf['lead'][:9]:
-                key = row[0]
-                data = (dest/conf['preview']/'368'/(key+'.webp')).read_bytes()
-                previews[key] = base64.b64encode(data).decode('ascii')
-            embedded = '<script type="application/json" id="preview-bytes">'+js(previews)+'</script>'
+            conf['embedded'] = True
+            embedded = ''.join(preview_batches(conf['lead'], origin, dest/conf['preview']))
+            code = (WEB/'app.js').read_text('utf8').strip()
+            if '</script' in code.lower():
+                raise ValueError('Invalid inline script')
+            app = '<script id="ts-app">'+code+'</script>'
         doc = doc.replace('@@FIRST_IMAGES@@', embedded)
+        doc = doc.replace('@@CORE@@', location+'/core.js').replace('@@APP@@', app)
         doc = doc.replace('@@CONFIG@@',js(conf)).replace('@@UI@@',ui).replace('@@TITLE@@',label)
         count = d['summary']['figures']
         doc = doc.replace('@@COUNT@@',f'{count:,}')

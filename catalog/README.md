@@ -39,7 +39,7 @@ python build.py --dest dist --precompress
 
 `--precompress` 额外生成 gzip 文件。[Nginx 示例](../docs/nginx.conf.example) 展示了入口 HTML 和带版本号资源的缓存配置。部署时先上传资源，再切换入口 HTML。
 
-可选的 `--previews previews` 会把前 9 张精选图的缩略图放进入口 HTML。把方法主图和精选图的 368 像素宽 WebP 放在 `previews/368/`，再把精选图的 580 像素宽版本放在 `previews/580/`。文件名沿用图号，如 `NP129-1.webp`。
+可选的 `--previews previews` 将前 9 张精选图的缩略图放进入口 HTML，每 3 张一批。把方法主图和精选图的 368 像素宽 WebP 放在 `previews/368/`，再把精选图的 580 像素宽版本放在 `previews/580/`。文件名沿用图号，如 `NP129-1.webp`。若 `previews/avif/` 中还有更小的同名 AVIF，首屏优先用它，解码失败时回退到 WebP。
 
 自有媒体目录需要按图号组织。以 `NP129-1` 为例，原图为 `figures/NP129-1.png`，缩略图为 `thumbs/NP129-1.webp`。海报和幻灯片存放在 `present/`，作者图存放在 `related/`，具体路径见 `publicArt` 的 `path` 和 `mini`。
 
