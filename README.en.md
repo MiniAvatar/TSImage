@@ -2,11 +2,15 @@
 
 # TSImage
 
-**Time Series Figure Gallery · 时序论文图库**
+**Time Series Figure Gallery**
 
-[Gallery](https://tsimage.miniavatar.top/) · [Methods](https://tsimage.miniavatar.top/#methods) · [Picks](https://tsimage.miniavatar.top/#picks) · [ZIP](https://github.com/MiniAvatar/TSImage/releases/latest) · [中文](README.md)
+[Gallery](https://tsimage.miniavatar.top/) · [Methods](https://tsimage.miniavatar.top/#methods) · [Posters](https://tsimage.miniavatar.top/#posters) · [Slides](https://tsimage.miniavatar.top/#slides) · [中文](README.md)
 
 </div>
+
+Sometimes you open a paper just to see how the authors drew Figure 1.
+
+We gathered [21,410 figures](https://tsimage.miniavatar.top/#gallery) from time series papers published in 2024–2026 so you don't have to dig through PDFs. Search by model, task or dataset, then jump from any figure to its paper.
 
 <table>
   <tr>
@@ -27,17 +31,18 @@
   </tr>
 </table>
 
-Search [21,410 figures](https://tsimage.miniavatar.top/#gallery) from 2,309 time series papers by model, task or dataset. Select any preview above to see the full image and its source.
+If you're sketching a model, try browsing [one method diagram per paper](https://tsimage.miniavatar.top/#methods?unique=1). In the top left, FlowMixer puts the input and forecast on the same timeline, with the model underneath. At the bottom right, the authors of TRACE picked a few outliers in the embedding and drew their waveforms around the scatterplot.
 
-- Browse [48 picks](https://tsimage.miniavatar.top/#picks), [2,135 method diagrams](https://tsimage.miniavatar.top/#methods) or [one diagram per paper](https://tsimage.miniavatar.top/#methods?unique=1).
-- Explore [137 topics](https://tsimage.miniavatar.top/#frequency) or sort by [most common](https://tsimage.miniavatar.top/#gallery?sort=high) or [least common](https://tsimage.miniavatar.top/#gallery?sort=low) figure types. Frequency counts distinct papers.
-- Find ideas for a talk in [923 posters](https://tsimage.miniavatar.top/#posters), [238 slide decks](https://tsimage.miniavatar.top/#slides) and [304 author illustrations](https://tsimage.miniavatar.top/#public).
-
-Open a figure and choose **复制绘图 Prompt** to copy its image URL, composition notes, aspect ratio and sampled colors. Give the prompt and your own paper or data to Codex to draw an editable figure.
+To try a figure’s layout or colors with your own data, open it and click **复制绘图 Prompt** (Copy drawing prompt). Paste the prompt into Codex along with your method description or experimental data.
 
 ## Run locally
 
-Download the TSImage ZIP from [Releases](https://github.com/MiniAvatar/TSImage/releases/latest), extract it and open `index.html`. To build from source, use Python 3.10 or newer. The site builder only needs the standard library.
+Download `TSImage-v1.0.0.zip` from [Releases](https://github.com/MiniAvatar/TSImage/releases/latest), unzip it and open `index.html`. The 18 MB download includes the site and search index. You'll need an internet connection to load images from the gallery.
+
+<details>
+<summary>Build from source or host your own copy</summary>
+
+You need Python 3.10 or newer. The build uses only the standard library.
 
 ```sh
 git clone https://github.com/MiniAvatar/TSImage.git
@@ -45,10 +50,10 @@ cd TSImage
 python build.py
 ```
 
-Open `dist/index.html`. The catalog and search index are local. Figures, posters and slides load on demand from the [public gallery](https://tsimage.miniavatar.top/), so viewing them requires an internet connection. The catalog covers 2,900 papers from 2024–2026 and includes source links, labels and extracted search terms. Full caption search is available on the live site.
+Open `dist/index.html` or serve `dist/` on any static host. The [catalog](catalog/) includes paper links, figure numbers, labels and search terms. For full caption search, use the [live site](https://tsimage.miniavatar.top/#gallery). See the [build guide](catalog/README.md) to host your own images or edit the catalog.
 
-## Hosting and contributions
+</details>
 
-Serve the generated `dist/` directory on a static host. Use `python build.py --img-prefix https://cdn.example.org/tsimage/ --precompress` for your own media host. See the [catalog guide](catalog/README.md) for the directory layout. To report a broken link or suggest a paper, [open an issue](https://github.com/MiniAvatar/TSImage/issues) with the figure ID or paper URL.
+If you spot a bad crop or a broken link, or have a paper to suggest, [open an issue](https://github.com/MiniAvatar/TSImage/issues) with the figure ID or paper URL.
 
-The original code is available under the [MIT License](LICENSE). Third-party paper figures, posters and slides remain the property of their respective rights holders. Each item links to its source.
+The code is available under the [MIT License](LICENSE). Figures, posters and slides belong to their respective rights holders. Each item links to its source.
