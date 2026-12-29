@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+*.pdf binary
+*.csv -text whitespace=cr-at-eol
+*.svg -text -diff linguist-generated=true

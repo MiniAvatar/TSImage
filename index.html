@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TSImage · 时序论文图库 · @@TITLE@@</title>
+<meta property="og:title" content="TSImage · 时序论文图库">
+<meta property="og:description" content="浏览 2024–2026 年时序论文的 @@COUNT@@ 张图，查看方法主图、实验分析、Poster 和 PPT。">
+@@COVER@@
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="从 @@COUNT@@ 张论文图中浏览时序建模方法、可视化和论文出处，按论文出现频次探索。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232a57df'/%3E%3Cpath d='M4 19h4l4-11 6 16 4-12 3 7h3' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="@@PRELOAD@@" as="script" fetchpriority="high">
+<link rel="stylesheet" href="@@UI@@/style.css">
+<script type="application/json" id="config">@@CONFIG@@</script>
+<script defer src="@@UI@@/app.js"></script>
+</head>
+<body>
+<a class="jump" href="#content">跳到结果</a>
+<header id="top">
+  <div class="mast wrap">
+    <a class="brand" href="#picks" aria-label="TSImage 首页">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M4 19h4l4-11 6 16 4-12 3 7h3" fill="none" stroke="white" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      TSImage<span class="seal">CCF A</span>
+    </a>
+    <nav id="views" aria-label="浏览">
+      <a href="#picks">精选</a>
+      <a href="#methods">方法主图</a>
+      <a href="#gallery">图库</a>
+      <a href="#posters">Poster</a>
+      <a href="#slides">PPT</a>
+      <a href="#frequency">频次</a>
+    </nav>
+    <label class="search" for="find">
+      <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 5.5 5.5"/></svg>
+      <input type="search" id="find" placeholder="搜模型、论文、数据集…" autocomplete="off" maxlength="180" aria-label="搜索模型、论文、数据集与图形">
+      <kbd>/</kbd>
+    </label>
+    <button id="menu-toggle" class="icon-btn" aria-label="更多" title="更多" aria-controls="more" aria-expanded="false" data-do="menu"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
+    <div id="more" class="popup" hidden></div>
+  </div>
+  <div id="bar" class="wrap">
+    <div id="sort" class="seg" aria-label="排列顺序">
+      <button data-sort="high" aria-pressed="true" title="按出现论文数从多到少">高频</button>
+      <button data-sort="low" aria-pressed="false" title="按出现论文数从少到多">低频</button>
+      <button data-sort="mix" aria-pressed="false" title="跨类别浏览所有图">混合</button>
+    </div>
+    <div id="axis"></div>
+    <button data-do="ts" class="soft" aria-pressed="false" title="时序基础模型">TSFM</button>
+    <a href="#public" id="illustrations" hidden>作者配图</a>
+    <button data-do="filter" class="soft" id="filter-toggle" aria-expanded="false" aria-controls="filters">筛选</button>
+    <span id="result" role="status">@@COUNT@@ 张图</span>
+    <button data-do="reset" id="reset" hidden>清空筛选</button>
+    <div id="filters" class="popup" hidden></div>
+  </div>
+</header>
+<main id="content" class="wrap" tabindex="-1">
+  <noscript>启用 JavaScript 后即可浏览图库。</noscript>
+</main>
+<div id="tray" hidden></div>
+<button data-do="top" id="backtop" class="icon-btn" title="回到顶部" aria-label="回到顶部" hidden>↑</button>
+<dialog id="viewer" aria-labelledby="view-heading"></dialog>
+<div id="message" role="status" hidden></div>
+</body>
+</html>

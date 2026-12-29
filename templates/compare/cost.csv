@@ -1,0 +1,6 @@
+model,cost_before,cost_after,loss_before,loss_after,size_before,size_after
+Alpha,4.2,6.8,1.180,0.913,2.9,3.4
+Beta,9.5,12.2,1.028,0.739,3.1,4.3
+Gamma,19.8,15.6,0.875,0.625,7.2,5.6
+Delta,22.7,25.4,0.696,0.817,6.8,7.6
+Epsilon,31.8,29.3,0.983,0.571,9.8,8.0
