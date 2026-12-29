@@ -49,11 +49,11 @@ function shard(key) {
     return hit
   }
   const job = new Promise((resolve,reject) => {
-    const url=conf.path+'/'+key+'.js'
+    const url=(key.startsWith('t/')?conf.tiles:conf.path)+'/'+key+'.js'
     const s = document.createElement('script')
     s.src = url
     s.async = true
-    if (key==='core') s.fetchPriority='high'
+    if (key==='core') s.fetchPriority=$('wall')?.dataset.seed==='picks'?'auto':'high'
     s.onerror=()=>{
       if (location.protocol==='file:' || key.startsWith('q/')) {
         s.remove()
@@ -73,9 +73,11 @@ function shard(key) {
       const obj=inbox.get(key)
       inbox.delete(key)
       resolve(obj)
-      if (/^d\//.test(key)) {
-        const list=[...cache.keys()].filter(k=>k.startsWith('d/'))
-        if (list.length>18) cache.delete(list[0])
+      if (/^[dt]\//.test(key)) {
+        const prefix=key.slice(0,2)
+        const list=[...cache.keys()].filter(k=>k.startsWith(prefix))
+        const limit=prefix==='t/'?48:18
+        if (list.length>limit) cache.delete(list[0])
       }
     }
     document.head.append(s)
@@ -100,6 +102,17 @@ if (location.protocol!=='file:' || external(conf.pictures)) {
   document.addEventListener('error',event=>{
     const im=event.target
     if (!(im instanceof HTMLImageElement) || !im.src || im.dataset.retried || im.classList.contains('original')) return
+    if (im.dataset.backup) {
+      im.src=im.dataset.backup
+      delete im.dataset.backup
+      return
+    }
+    const key=im.closest('[data-key]')?.dataset.key
+    if (conf.preview && im.src.includes('/'+conf.preview) && key && /^[a-zA-Z0-9_.-]+$/.test(key)) {
+      im.removeAttribute('srcset')
+      im.src=conf.pictures+'thumbs/'+key+'.webp'
+      return
+    }
     const src=im.src
     im.dataset.retried='1'
     setTimeout(()=>{
@@ -122,6 +135,7 @@ async function expandIndex() {
   let next=0
   for (let i=0;i<filled.length;i++) if (!filled[i]) {
     const r=rest[next++]
+    if (conf.tiles) r.tile=next-1
     r[0]=db.pp[r[1]][0]+'-'+r[0]
     r.fi=i
     fIndex.set(r[0],r)
@@ -155,9 +169,12 @@ const venue = p => db.venues[p[2]][1]
 const desc = p => venue(p)+' '+p[3]
 const cite = r => itemTitle(r) || (pub(r) ? r.art.kind+(r.art.number ? ' · '+figNo(r.art.number) : '') : figNo(r[2]))
 const figNo = n => /^T\d+$/.test(n) ? 'Table '+n.slice(1) : /^\d+|^[a-z]\.?\d+/i.test(n) ? 'Fig. '+n : String(n || '')
-const thumbnail = r => conf.pictures+(pub(r) ? r.art.mini : 'thumbs/'+r[0]+'.webp')
-const full = r => conf.pictures+(pub(r) ? r.art.path : 'figures/'+r[0]+'.png')
-const slideUrl=(r,n)=>conf.pictures+r.art.path.replace(/-\d{3}\.webp$/,'-'+String(n).padStart(3,'0')+'.webp')
+const artRoot=conf.staticArt?'':conf.pictures
+const thumbnail = r => pub(r) ? artRoot+r.art.mini : conf.pictures+'thumbs/'+r[0]+'.webp'
+const preview = r => conf.preview && !pub(r) && (r[5] || (r[6]&1)) ? conf.preview+'368/'+r[0]+'.webp' : thumbnail(r)
+const full = r => !pub(r) && conf.originals && ((r[6]&1) || (conf.originals==='methods' && r[5]))
+  ? 'original/'+r[0]+'.png' : pub(r) ? artRoot+r.art.path : conf.pictures+'figures/'+r[0]+'.png'
+const slideUrl=(r,n)=>artRoot+r.art.path.replace(/-\d{3}\.webp$/,'-'+String(n).padStart(3,'0')+'.webp')
 const tasksOf = p => taskKeys.filter((k,i)=>p[4] & 1<<i)
 const allFigures = i => db.ff.slice(offsets[i],offsets[i]+db.pp[i][6])
 const detail = i => shard('d/'+Math.floor(i/db.sizes[0]))
@@ -476,10 +493,30 @@ const tablet = matchMedia('(max-width: 1030px)')
 const cols = () => mobile.matches ? 2 : tablet.matches ? 3 : 4
 function thumb(r,alt,eager=false) {
   eager=eager && (!holdGrid || dialog.open)
-  const lazy=eager?'src':'data-src'
-  return `<img ${lazy}="${html(thumbnail(r))}" width="${r[8]}" height="${r[9]}" decoding="async" loading="${eager?'eager':'lazy'}" ${eager?'fetchpriority="high"':''} alt="${html(alt)}">`
+  const packed=Number.isInteger(r.tile)
+  const lazy=eager&&!packed?'src':'data-src'
+  const tile=packed?` data-tile="${r.tile}" data-id="${html(r[0])}"${eager?' data-now':''}`:''
+  return `<img ${lazy}="${html(preview(r))}"${tile} width="${r[8]}" height="${r[9]}" decoding="async" loading="${eager?'eager':'lazy'}" ${eager?'fetchpriority="high"':''} alt="${html(alt)}">`
 }
 const dwell=new WeakMap()
+async function activateThumb(im) {
+  const fallback=im.dataset.src
+  if (!fallback || !im.isConnected) return
+  im.removeAttribute('data-src')
+  if (im.hasAttribute('data-tile')) {
+    const ix=Number(im.dataset.tile)
+    try {
+      const data=await shard('t/'+Math.floor(ix/4))
+      const tile=data[ix%4]
+      if (tile?.[0]===im.dataset.id && tile[1] && im.isConnected) {
+        im.dataset.backup=fallback
+        im.src='data:image/webp;base64,'+tile[1]
+        return
+      }
+    } catch {}
+  }
+  if (im.isConnected) im.src=fallback
+}
 function observeImages(part=content) {
   if (holdGrid && !dialog.contains(part)) return
   if (!imgObserver && 'IntersectionObserver' in window) {
@@ -496,20 +533,83 @@ function observeImages(part=content) {
           dwell.delete(im)
           if (!im.isConnected || !im.dataset.src || holdGrid && !dialog.contains(im)) return
           imgObserver.unobserve(im)
-          im.src=im.dataset.src
-          im.removeAttribute('data-src')
+          activateThumb(im)
         },80)
         dwell.set(im,ticket)
       }
     },{rootMargin:'160px 0px'})
   }
   for (const im of part.querySelectorAll('img[data-src]')) {
-    if (imgObserver) imgObserver.observe(im)
-    else { im.src=im.dataset.src; im.removeAttribute('data-src') }
+    if (imgObserver && !im.hasAttribute('data-now')) imgObserver.observe(im)
+    else activateThumb(im)
   }
 }
 function tools(key) {
   return isPresentation(fIndex.get(key))?'':tool('compare',basket.has(key)?'移出对比':'加入对比','pair',key,basket.has(key))
+}
+const siblings=new Map()
+function foldSimilar(rows) {
+  const matches=new Map()
+  for (const row of rows) {
+    const key=row[10]
+    if (!key) continue
+    if (!matches.has(key)) matches.set(key,[])
+    matches.get(key).push(row)
+  }
+  if (!matches.size) return rows
+  const result=[]
+  for (const row of rows) {
+    const key=row[10]
+    if (!key) {result.push(row);continue}
+    const group=matches.get(key)
+    if (!group) continue
+    matches.delete(key)
+    const lead=group.find(r=>r[0]===key)||row
+    result.push(lead)
+    if (group.length>1) siblings.set(lead[0],group.filter(r=>r!==lead).sort((a,b)=>a.fi-b.fi))
+  }
+  return result
+}
+function similarControl(key) {
+  const group=siblings.get(key)
+  if (!group) return ''
+  return btn('similar','同篇 +'+group.length,'',key,`class="similar" aria-expanded="false" aria-label="展开同篇的 ${group.length} 张相似图" title="展开同篇相似图"`)
+}
+function toggleSimilar(key) {
+  const rows=siblings.get(key)
+  const wall=$('wall')
+  if (!rows || !wall) return
+  const button=wall.querySelector(`button.similar[data-value="${CSS.escape(key)}"]`)
+  if (!button) return
+  const open=button.getAttribute('aria-expanded')!=='true'
+  const lead=button.closest('.card')
+  const index=imageOrder.findIndex(r=>r[0]===key)
+  if (index<0) return
+  if (open) {
+    lead.insertAdjacentHTML('afterend',rows.map(r=>card(r)).join(''))
+    let el=lead
+    for (const row of rows) {
+      el=el.nextElementSibling
+      el.dataset.sibling=key
+      observeImages(el)
+    }
+    imageOrder.splice(index+1,0,...rows)
+  } else {
+    for (const el of wall.querySelectorAll(`[data-sibling="${CSS.escape(key)}"]`)) {
+      imgObserver?.unobserve(el.querySelector('img'))
+      el.remove()
+    }
+    imageOrder.splice(index+1,rows.length)
+  }
+  button.setAttribute('aria-expanded',String(open))
+  button.textContent=open?'收起':'同篇 +'+rows.length
+  button.title=(open?'收起':'展开')+'同篇相似图'
+  button.setAttribute('aria-label',button.title)
+  const hidden=[...siblings.values()].reduce((sum,rows)=>sum+rows.length,0)-wall.querySelectorAll('[data-sibling]').length
+  const label=$('result')
+  label.textContent=label.textContent.replace(/ · 折叠 [\d,]+ 张$/,'')+(hidden?' · 折叠 '+number(hidden)+' 张':'')
+  const phone=content.querySelector('.phone-stat')
+  if (phone?.firstChild?.nodeType===Node.TEXT_NODE) phone.firstChild.nodeValue=label.textContent
 }
 function card(row,eager=false,section='',pre=null) {
   const key=row[0],p=pre?pre[1]:paperAt(row)
@@ -519,7 +619,7 @@ function card(row,eager=false,section='',pre=null) {
   return `<article class="card" data-key="${html(key)}">
     <a class="picture" href="${html(hash(state,key))}" data-fig="${html(key)}" aria-label="${html(alt)}">${thumb(row,alt,eager)}</a>
     <div class="byline">
-      <div class="meta"><div class="name"><a href="${html(hash(state,'p/'+p[0]))}" data-paper="${html(p[0])}" title="${html(p[1])}">${html(p[1])}</a></div>
+      <div class="meta"><div class="name"><a href="${html(hash(state,'p/'+p[0]))}" data-paper="${html(p[0])}" title="${html(p[1])}">${html(p[1])}</a>${similarControl(key)}</div>
         <div class="small">${html(ss)}<i>·</i>${html(cite(row))}${pub(row)?'':`<span><i>·</i>${html(label)}</span>`}</div></div>
       <div class="card-tools">${tools(key)}</div>
     </div>
@@ -554,13 +654,14 @@ function pickWall(list,head) {
   const second=list.length-first
   const items=list.map((r,i)=>{
     const heading=i===first?pickHeading(false,second,first):i===0?pickHeading(true,first,second):''
-    return heading+card(r,i<Math.min(3,cols()),'picks')
+    return heading+card(r,i<cols(),'picks')
   })
   imageOrder=list
   shown=list.length
   restoreCount=0
   const wall=$('wall')
   const lead=seedWall && !head && wall ? [...wall.querySelectorAll('.card')] : []
+  if (wall) delete wall.dataset.seed
   if (lead.length && lead.every((c,i)=>c.dataset.key===list[i]?.[0])) {
     wall.insertAdjacentHTML('beforeend',items.slice(lead.length).join(''))
     wall.insertAdjacentHTML('afterend','<div id="edge"></div>')
@@ -574,8 +675,15 @@ function pickWall(list,head) {
 function paintFirst() {
   if (lastBase==='#picks' && !showing && conf.lead?.length) {
     seedWall=true
+    if ($('wall')?.dataset.seed==='picks') {
+      for (const im of content.querySelectorAll('img[src]')) {
+        if (im.complete && !im.naturalWidth) im.dispatchEvent(new Event('error'))
+      }
+      observeImages()
+      return
+    }
     const [n,m]=conf.picked
-    const tiles=conf.lead.map((r,i)=>card(r[0],i<Math.min(3,cols()),'picks',r)).join('')
+    const tiles=conf.lead.map((r,i)=>card(r[0],i<cols(),'picks',r)).join('')
     content.dataset.view='picks'
     $('bar').dataset.view='picks'
     $('sort').hidden=true
@@ -762,6 +870,7 @@ async function paint(keep=false) {
   if (!db) return
   const n=++run, s=state
   delete content.dataset.ready
+  siblings.clear()
   content.dataset.view=s.view
   if (s.view!=='picks') seedWall=false
   if (hash(s)!=='#gallery') previewed=0
@@ -810,8 +919,11 @@ async function paint(keep=false) {
     else if (s.sort==='mix' && !s.q && !art && !best) list=methods?methodGrid(list):mix(list,false)
     if (best) list.sort((a,b)=>Number(!a[5])-Number(!b[5]) || a[7]-b[7])
     rowsNow=list
+    const total=list.length
+    if (s.view==='gallery' && !byGroup && !s.unique) list=foldSimilar(list)
     const papers=new Set(list.map(r=>r[1])).size
-    $('result').textContent=`${number(papers)} 篇 · ${number(list.length)} 图`
+    $('result').textContent=`${number(papers)} 篇 · ${number(total)} 图`
+    if (total!==list.length) $('result').textContent+=` · 折叠 ${number(total-list.length)} 张`
     if (art) {
       const artCount=s.view==='slides'?number(list.length)+' 套 · '+number(list.reduce((v,r)=>v+r.art.pages,0))+' 页':number(list.length)+' 张'
       $('result').textContent=number(papers)+' 篇 · '+artCount
@@ -955,13 +1067,16 @@ function showSlide(r,page,initial=false) {
 function mediaBoard(r) {
   const deck = isPresentation(r)
   const requested=deck && Number(new URLSearchParams(location.hash.split('?')[1]).get('slide'))
-  const preview=requested && requested!==r.art.cover ? '' : 'src="'+html(thumbnail(r))+'"'
+  const cardImage=content.querySelector(`[data-fig="${CSS.escape(r[0])}"] img`)
+  const cached=cardImage?.naturalWidth && cardImage.currentSrc
+  const cover=cached || (conf.preview && !pub(r) && (r[6]&1) ? conf.preview+'580/'+r[0]+'.webp' : preview(r))
+  const initial=requested && requested!==r.art.cover ? '' : 'src="'+html(cover)+'"'
   const control=deck?`<div class="pages" role="group" aria-label="翻阅幻灯片">
     ${btn('slide-first','首页')}${tool('slide-prev','上一页','left')}
     <label><input aria-label="幻灯片页码" id="slide-page" type="number" min="1" max="${r.art.pages}" value="${r.art.cover}" inputmode="numeric"> / ${r.art.pages}</label>
     ${tool('slide-next','下一页','right')}</div>`:''
   const name=paperAt(r)[1]+' · '+cite(r)
-  return `<div class="board" id="board"><img class="original" draggable="false" ${preview} alt="${html(name)}" width="${r[8]}" height="${r[9]}" style="--width:${r[8]}px;--aspect:${r[8]/r[9]}">
+  return `<div class="board" id="board"><img class="original" draggable="false" ${initial} alt="${html(name)}" width="${r[8]}" height="${r[9]}" style="--width:${r[8]}px;--aspect:${r[8]/r[9]}">
   <div class="zoom">${control}${tool('minus','缩小','min')}${btn('fit','100%','','','title="还原" id="scale"')}${tool('plus','放大','plus')}
   ${tool('expand','切换大图模式','full','',false)}</div></div>`
 }
@@ -1344,6 +1459,7 @@ function change(op,value='') {
     case 'pg': return navigate({pg:+value?String(+value+1):''})
     case 'to-paper': return navigate({view:'papers'})
     case 'more': return loadNext?.()
+    case 'similar': return toggleSimilar(value)
     case 'pick-jump': {
       const node=$(value)
       if (node) {
@@ -1560,6 +1676,14 @@ async function start() {
   await sync()
 }
 start().catch(e=>{
+  if ($('wall')?.dataset.seed==='picks') {
+    const retry=document.createElement('div')
+    retry.className='blank'
+    retry.innerHTML=btn('retry','重新加载图库')
+    retry.querySelector('button').onclick=()=>location.reload()
+    content.prepend(retry)
+    return
+  }
   failed(e)
   content.querySelector('button')?.addEventListener('click',()=>location.reload())
 })

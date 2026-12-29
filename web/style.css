@@ -125,6 +125,10 @@ img[data-src] {color:transparent}
 .byline {justify-content:space-between;gap:4px;padding:9px 10px 10px 13px;border-top:1px solid #f0f2f6}
 .meta {flex:1;min-width:0}
 .name {gap:8px;margin-bottom:2px;line-height:1.4}
+.name .similar {min-height:22px;flex:none;padding:1px 6px;border-radius:5px;color:var(--blue);background:#edf3ff;font-size:12px;font-weight:550;white-space:nowrap}
+.name .similar[aria-expanded=true] {background:#e2ebff}
+.card[data-sibling] {border-color:#c9d9fd}
+@media(max-width:650px){.name:has(.similar){gap:4px}.name .similar{padding:1px 4px;font-size:11px}}
 .name>a,.name>span,.meta .small,.paper-name .small,.entry .authors {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .name>a {color:#1b2a42;font-weight:650;min-width:0;font-size:14px;display:block;width:100%}
 .bucket,#wall>.card,.entry {scroll-margin-top:calc(var(--head) + 10px)}
@@ -146,7 +150,7 @@ img[data-src] {color:transparent}
 @media (hover:hover) and (pointer:fine) and (min-width:841px) {
   .card-tools .icon-btn:not([aria-pressed=true]) {visibility:hidden}
   .card:hover .card-tools .icon-btn,.card:focus-within .card-tools .icon-btn {visibility:visible}
-  .card:not(:hover):not(:focus-within) .card-tools:not(:has([aria-pressed=true])) {position:absolute;right:9px}
+  .card:not(:hover):not(:focus-within):not(:has(.similar)) .card-tools:not(:has([aria-pressed=true])) {position:absolute;right:9px}
   .byline {position:relative}
 }
 .name>a:hover {color:var(--blue)}

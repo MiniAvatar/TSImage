@@ -2,6 +2,7 @@ from pathlib import Path
 from collections import Counter, defaultdict
 from urllib.parse import quote
 import argparse
+import base64
 import gzip
 import hashlib
 import html
@@ -287,6 +288,9 @@ def index_source(d, location, entry, edition, config, local=None, palettes=None)
     rest=[]
     others=[]
     selection={'p':{},'f':{}}
+    similar_path = DATA/'similar.json'
+    series = read(similar_path) if similar_path.exists() else []
+    families = {key:group[0] for group in series if len(group)>1 for key in group}
     for i,row in enumerate(fig_core):
         if row[5] or row[6]&1:
             first.append([*row,i])
@@ -295,7 +299,10 @@ def index_source(d, location, entry, edition, config, local=None, palettes=None)
                 selection['p'][row[1]]=paper_text[row[1]]
                 selection['f'][row[0]]=fig_text[i]
         else:
-            rest.append([row[0].split('-',1)[1],*row[1:]])
+            item = [row[0].split('-',1)[1],*row[1:]]
+            if row[0] in families:
+                item.append(families[row[0]])
+            rest.append(item)
             others.append(i)
     others.sort(key=lambda j:fig_core[j][3])
     core = dict(pp=paper_core,ff=first,remaining=len(rest),methodOrder=d.get('methodOrder',{}),venues=venues,tasks=d['tasks'],top=d['topics'],layouts=d['layouts'],styles=marks,topics=tags,groups=layouts,domains=scopes,edition=edition,meta=meta,sizes=[DETAIL_SIZE,TEXT_SIZE,TITLE_SIZE],guideCount=len(d.get('guides',[])))
@@ -339,7 +346,7 @@ def index_source(d, location, entry, edition, config, local=None, palettes=None)
     highlights = sorted((row for row in fig_core if row[6]&1),key=lambda row:row[7])
     forms = {g['id']:g['form'] for g in source if g['id'] in choices}
     config['forms'] = forms
-    config['lead'] = [[row,paper_core[row[1]],venues[paper_core[row[1]][2]][1],forms[row[0]]]for row in highlights[:6] if row[5]]
+    config['lead'] = [[row,paper_core[row[1]],venues[paper_core[row[1]][2]][1],forms[row[0]]]for row in highlights[:12] if row[5]]
     config['picked'] = [len(highlights),sum(bool(row[5]) for row in highlights)]
     if [v[0]for v in highlights]!=list(choices) or any(not row[5]for row in highlights[:config['picked'][1]]):
         raise ValueError('Unexpected highlight order')
@@ -361,6 +368,7 @@ def build(opts):
     ui = 'atlas/ui-'+('next' if opts.preview else digest)
     for file in files:
         atom(dest/ui/file.name,file.read_bytes())
+    preview_root = getattr(opts, 'previews', None)
     archive = Path(opts.media or opts.dest).resolve()
     if opts.img_prefix is None:
         public = Path(opts.ccf).resolve() == CATALOG and not opts.media and not opts.copy_media and not opts.link_media
@@ -373,7 +381,9 @@ def build(opts):
     routes={'ccf':'index.html' if opts.solo else opts.ccf_entry}
     for edition,src in raw_data.items():
         salt = js([local,opts.no_kit,palhash,(DATA/'directions.json').read_text('utf8'),Path(__file__).read_text('utf8'),aliases])
-        rev = hashlib.sha256(src.read_bytes()+salt.encode()).hexdigest()[:12]
+        series_path = DATA/'similar.json'
+        extra = series_path.read_bytes() if series_path.is_file() else b''
+        rev = hashlib.sha256(src.read_bytes()+salt.encode()+extra).hexdigest()[:12]
         location = 'atlas/'+edition+'-'+('next' if opts.preview else rev)
         entry = routes[edition]
         if not re.fullmatch(r'[a-zA-Z0-9_-]+\.html',entry):raise ValueError(entry)
@@ -382,6 +392,28 @@ def build(opts):
         print('Indexing', len(d['papers']), 'papers and', len(d['screening']), 'figures', flush=True)
         if opts.no_kit:d['templates'] = []
         index_source(d,dest/location,entry,edition,conf,local,palettes)
+        if preview_root:
+            origin = Path(preview_root).resolve()
+            selected = {item['id'] for item in d['curated']}
+            jobs = []
+            digest = hashlib.sha256()
+            for key in sorted({g['id'] for g in d['screening'] if g['main']} | selected):
+                if not re.fullmatch(r'[a-zA-Z0-9_.-]+', key):
+                    raise ValueError(key)
+                for width in (('368', '580') if key in selected else ('368',)):
+                    name = width + '/' + key + '.webp'
+                    file = origin/name
+                    if origin not in file.resolve().parents:
+                        raise ValueError('Invalid preview path')
+                    data = file.read_bytes()
+                    if data[:4] != b'RIFF' or data[8:12] != b'WEBP':
+                        raise ValueError(name)
+                    digest.update(name.encode())
+                    digest.update(data)
+                    jobs.append((file, name))
+            conf['preview'] = 'atlas/home-' + digest.hexdigest()[:12] + '/'
+            for file, name in jobs:
+                atom(dest/conf['preview']/name, file.read_bytes())
         label = RANGES[edition]
         if opts.with_indices:
             conf['downloads']['table'] = opts.index_prefix+'TSImage_index.zip'
@@ -430,7 +462,17 @@ def build(opts):
             url = opts.img_prefix+'figures/'+d['curated'][0]['id']+'.png'
             cover = '<meta property="og:image" content="'+inline_attr(url)+'">'
         doc = doc.replace('@@COVER@@',cover)
-        doc = doc.replace('@@PRELOAD@@',location+'/core.js')
+        doc = doc.replace('@@STYLE@@',(WEB/'style.css').read_text('utf8').strip())
+        doc = doc.replace('@@START@@',(WEB/'first.js').read_text('utf8').strip())
+        embedded = ''
+        if preview_root:
+            previews = {}
+            for row, *_ in conf['lead'][:9]:
+                key = row[0]
+                data = (dest/conf['preview']/'368'/(key+'.webp')).read_bytes()
+                previews[key] = base64.b64encode(data).decode('ascii')
+            embedded = '<script type="application/json" id="preview-bytes">'+js(previews)+'</script>'
+        doc = doc.replace('@@FIRST_IMAGES@@', embedded)
         doc = doc.replace('@@CONFIG@@',js(conf)).replace('@@UI@@',ui).replace('@@TITLE@@',label)
         count = d['summary']['figures']
         doc = doc.replace('@@COUNT@@',f'{count:,}')
@@ -445,6 +487,7 @@ if __name__=='__main__':
     parser.add_argument('--ccf', default=CATALOG, help='Path to an atlas.json or atlas.json.gz catalog')
     parser.add_argument('--dest', default='dist', help='Output directory (default: dist)')
     parser.add_argument('--local')
+    parser.add_argument('--previews', help='Optional local WebP preview directories for method and featured figures')
     parser.add_argument('--media',help='Local media root for copying, linking or checking assets')
     parser.add_argument('--ccf-entry',default='index.html')
     parser.add_argument('--img-prefix',help='Image base URL or relative directory. Defaults to the public media host for the bundled catalog.')

@@ -24,6 +24,7 @@ for item in atlas["curated"][:5]:
 在 `screening` 里，`main` 标识方法主图，`keywords` 保存从图注里提取的无序检索词。自有目录可以增加 `cap` 作为完整图注。首页只加载精选与方法主图的索引，图注和出处等详情随浏览按需读取。
 
 - [aliases.json](aliases.json) 每行一组搜索同义词。
+- [similar.json](similar.json) 每组列出同一篇论文里画法和内容相近的图，首个图号是默认展示的代表图。点「同篇 +N」可以展开，原图和频次统计都保留。
 - [directions.json](directions.json) 按图号提供精选图的构图提示。
 - [palettes.json](palettes.json) 保存取样色卡。幻灯片用 `ID@页码` 区分各页。
 - [palette.py](../tools/palette.py) 可从单张图或本地媒体目录重新取色。
@@ -37,6 +38,8 @@ python build.py --dest dist --precompress
 ```
 
 `--precompress` 额外生成 gzip 文件。[Nginx 示例](../docs/nginx.conf.example) 展示了入口 HTML 和带版本号资源的缓存配置。部署时先上传资源，再切换入口 HTML。
+
+可选的 `--previews previews` 会把前 9 张精选图的缩略图放进入口 HTML。把方法主图和精选图的 368 像素宽 WebP 放在 `previews/368/`，再把精选图的 580 像素宽版本放在 `previews/580/`。文件名沿用图号，如 `NP129-1.webp`。
 
 自有媒体目录需要按图号组织。以 `NP129-1` 为例，原图为 `figures/NP129-1.png`，缩略图为 `thumbs/NP129-1.webp`。海报和幻灯片存放在 `present/`，作者图存放在 `related/`，具体路径见 `publicArt` 的 `path` 和 `mini`。
 
