@@ -35,6 +35,8 @@ If you're sketching a model, try browsing [one method diagram per paper](https:/
 
 To try a figure’s layout or colors with your own data, open it and click **复制绘图 Prompt** (Copy drawing prompt). Paste the prompt into Codex along with your method description or experimental data.
 
+![GPT-6.3 Astra draws CDCC from the paper text alone (left) and with Figure 1 from HyperTF as a TSImage reference (right).](docs/previews/cdcc-comparison.en.png)
+
 ## Download
 
 - [Offline gallery · Google Drive (11 GB)](https://drive.google.com/uc?id=1pNva8T6JkTkx1t7bhEoo-JatrFhdr1ed&export=download) includes all the figures, posters and slides. You can browse them without an internet connection.

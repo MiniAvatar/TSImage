@@ -35,6 +35,8 @@
 
 想参考某张图的布局或配色，点开后选 **复制绘图 Prompt**，把提示词和自己的方法描述或实验数据一起发给 Codex 就行。
 
+![GPT-6.3 Astra 绘制 CDCC 方法图。左图只用论文正文，右图另参考 TSImage 中的 HyperTF 图 1。](docs/previews/cdcc-comparison.zh.png)
+
 ## 下载到本地
 
 - [完整图库 · Google Drive（11 GB）](https://drive.google.com/uc?id=1pNva8T6JkTkx1t7bhEoo-JatrFhdr1ed&export=download)　论文图、海报和 PPT 都在包里，断网也能看。
