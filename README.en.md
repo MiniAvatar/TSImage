@@ -35,9 +35,12 @@ If you're sketching a model, try browsing [one method diagram per paper](https:/
 
 To try a figure’s layout or colors with your own data, open it and click **复制绘图 Prompt** (Copy drawing prompt). Paste the prompt into Codex along with your method description or experimental data.
 
-## Run locally
+## Download
 
-Download `TSImage-v1.0.0.zip` from [Releases](https://github.com/MiniAvatar/TSImage/releases/latest), unzip it and open `index.html`. The 18 MB download includes the site and search index. You'll need an internet connection to load images from the gallery.
+- [Offline gallery · Google Drive (11 GB)](https://drive.google.com/uc?id=1pNva8T6JkTkx1t7bhEoo-JatrFhdr1ed&export=download) includes all the figures, posters and slides. You can browse them without an internet connection.
+- [Lightweight version · GitHub (18 MB)](https://github.com/MiniAvatar/TSImage/releases/download/v1.0.0/TSImage-v1.0.0.zip) includes the site and search index. It loads images over the internet as you browse.
+
+Extract either ZIP and open `index.html`. You can verify the offline download with its [SHA-256 checksum](docs/SHA256SUMS.txt).
 
 <details>
 <summary>Build from source or host your own copy</summary>

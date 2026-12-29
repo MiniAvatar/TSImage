@@ -35,9 +35,12 @@
 
 想参考某张图的布局或配色，点开后选 **复制绘图 Prompt**，把提示词和自己的方法描述或实验数据一起发给 Codex 就行。
 
-## 在本地打开
+## 下载到本地
 
-从 [Releases](https://github.com/MiniAvatar/TSImage/releases/latest) 下载 `TSImage-v1.0.0.zip`，解压后双击 `index.html`。压缩包约 18 MB，包含网页和检索索引。图片在浏览时才加载，所以看图需要联网。
+- [完整图库 · Google Drive（11 GB）](https://drive.google.com/uc?id=1pNva8T6JkTkx1t7bhEoo-JatrFhdr1ed&export=download)　论文图、海报和 PPT 都在包里，断网也能看。
+- [轻量版 · GitHub（18 MB）](https://github.com/MiniAvatar/TSImage/releases/download/v1.0.0/TSImage-v1.0.0.zip)　网页和检索索引在本地，看图时需要联网。
+
+解压后双击 `index.html` 就能打开图库。想确认 11 GB 的文件有没有下完整，可以核对 [SHA-256](docs/SHA256SUMS.txt)。
 
 <details>
 <summary>从源码构建或自己部署</summary>
