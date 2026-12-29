@@ -23,10 +23,10 @@ for item in atlas["curated"][:5]:
 
 在 `screening` 里，`main` 标识方法主图，`keywords` 保存从图注里提取的无序检索词。自有目录可以增加 `cap` 作为完整图注。首页只加载精选与方法主图的索引，图注和出处等详情随浏览按需读取。
 
-- [aliases.json](../aliases.json) 每行一组搜索同义词。
-- [directions.json](../directions.json) 按图号提供精选图的构图提示。
-- [palettes.json](../palettes.json) 保存取样色卡。幻灯片用 `ID@页码` 区分各页。
-- [palette.py](../palette.py) 可从单张图或本地媒体目录重新取色。
+- [aliases.json](aliases.json) 每行一组搜索同义词。
+- [directions.json](directions.json) 按图号提供精选图的构图提示。
+- [palettes.json](palettes.json) 保存取样色卡。幻灯片用 `ID@页码` 区分各页。
+- [palette.py](../tools/palette.py) 可从单张图或本地媒体目录重新取色。
 
 ## 自托管
 
@@ -36,7 +36,7 @@ for item in atlas["curated"][:5]:
 python build.py --dest dist --precompress
 ```
 
-`--precompress` 额外生成 gzip 文件。[Nginx 示例](../nginx.conf.example) 展示了入口 HTML 和带版本号资源的缓存配置。部署时先上传资源，再切换入口 HTML。
+`--precompress` 额外生成 gzip 文件。[Nginx 示例](../docs/nginx.conf.example) 展示了入口 HTML 和带版本号资源的缓存配置。部署时先上传资源，再切换入口 HTML。
 
 自有媒体目录需要按图号组织。以 `NP129-1` 为例，原图为 `figures/NP129-1.png`，缩略图为 `thumbs/NP129-1.webp`。海报和幻灯片存放在 `present/`，作者图存放在 `related/`，具体路径见 `publicArt` 的 `path` 和 `mini`。
 
@@ -46,6 +46,6 @@ python build.py --dest dist --precompress
 | 将本地图片复制到独立目录 | `python build.py --media /path/to/media --copy-media --dest dist-local` |
 | 在同一磁盘用硬链接预览 | `python build.py --media /path/to/media --link-media --dest dist-preview` |
 | 使用自有目录和图片 | `python build.py --ccf my-atlas.json --media /path/to/media --copy-media --dest dist-custom` |
-| 只重算一张图的色卡 | `python palette.py --atlas catalog/atlas.json --media /path/to/media --only NP129-1` |
+| 只重算一张图的色卡 | `python tools/palette.py --atlas catalog/atlas.json --media /path/to/media --only NP129-1` |
 
 自定义目录请保留相同字段结构，并同步更新论文的 `count`、主图编号、精选顺序和 `summary`。修改后重新构建。不同版本使用独立输出目录可以避免发布旧的索引文件。

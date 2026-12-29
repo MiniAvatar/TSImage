@@ -1,5 +1,6 @@
 from pathlib import Path
 from collections import Counter, defaultdict
+from urllib.parse import quote
 import argparse
 import gzip
 import hashlib
@@ -11,7 +12,9 @@ import unicodedata
 import zipfile
 
 SRC = Path(__file__).resolve().parent
-CATALOG = SRC / 'catalog' / 'atlas.json'
+WEB = SRC / 'web'
+DATA = SRC / 'catalog'
+CATALOG = DATA / 'atlas.json'
 OFFICIAL_MEDIA = 'https://tsimage.miniavatar.top/'
 DETAIL_SIZE = 28
 TEXT_SIZE = 4900
@@ -171,7 +174,7 @@ def index_source(d, location, entry, edition, config, local=None, palettes=None)
     def palette(key):
         values=(palettes or {}).get(key,[])
         return ''.join(v[1:].upper() for v in values if re.fullmatch(r'#[0-9a-fA-F]{6}',v))[:36]
-    directions=read(SRC/'directions.json')
+    directions=read(DATA/'directions.json')
     raw = d['papers']
     meta = d['summary']
     source = list(d['screening'])
@@ -347,15 +350,17 @@ def build(opts):
     dest = Path(opts.dest)
     static = dest/'atlas'
     local = read(opts.local) if opts.local else {}
-    palfile=SRC/'palettes.json'
-    aliases = [[clean(w) for w in s.split()] for s in read(SRC/'aliases.json')]
+    palfile=DATA/'palettes.json'
+    aliases = [[clean(w) for w in s.split()] for s in read(DATA/'aliases.json')]
     palettes=read(palfile) if palfile.is_file() else {}
     palhash=hashlib.sha256(palfile.read_bytes()).hexdigest() if palettes else ''
-    files = [SRC/p for p in ('build.py','index.html','app.js','style.css')]
+    logo = ''.join(line.strip() for line in (WEB/'logo.svg').read_text('utf8').splitlines())
+    favicon = 'data:image/svg+xml,' + quote(logo, safe='/:-.,')
+    files = [WEB/'app.js', WEB/'style.css']
     digest = hashlib.sha256(b''.join(f.read_bytes() for f in files)).hexdigest()[:12]
     ui = 'atlas/ui-'+('next' if opts.preview else digest)
-    for filename in ['style.css','app.js']:
-        atom(dest/ui/filename,(SRC/filename).read_bytes())
+    for file in files:
+        atom(dest/ui/file.name,file.read_bytes())
     archive = Path(opts.media or opts.dest).resolve()
     if opts.img_prefix is None:
         public = Path(opts.ccf).resolve() == CATALOG and not opts.media and not opts.copy_media and not opts.link_media
@@ -367,7 +372,7 @@ def build(opts):
     raw_data = {'ccf': Path(opts.ccf)}
     routes={'ccf':'index.html' if opts.solo else opts.ccf_entry}
     for edition,src in raw_data.items():
-        salt = js([local,opts.no_kit,palhash,(SRC/'directions.json').read_text('utf8'),files[0].read_text('utf8'),aliases])
+        salt = js([local,opts.no_kit,palhash,(DATA/'directions.json').read_text('utf8'),Path(__file__).read_text('utf8'),aliases])
         rev = hashlib.sha256(src.read_bytes()+salt.encode()).hexdigest()[:12]
         location = 'atlas/'+edition+'-'+('next' if opts.preview else rev)
         entry = routes[edition]
@@ -392,7 +397,7 @@ def build(opts):
                 folder = k['folder']
                 stem = k['name']
                 if not all(re.fullmatch(r'[A-Za-z0-9_-]+',s) for s in (folder,stem)):raise ValueError(stem)
-                kitdir = SRC/'templates'/folder
+                kitdir = SRC/'tools'/'templates'/folder
                 if opts.media and (archive/'templates'/folder/(stem+'.py')).is_file():
                     kitdir = archive/'templates'/folder
                 pairs = [(kitdir/(stem+'.'+e),stem+'.'+e) for e in ('png','py','csv','svg','pdf')]
@@ -418,7 +423,8 @@ def build(opts):
                 for path in folder.rglob('*'):
                     if path.suffix in ('.js','.css'):
                         compress(path)
-        doc = (SRC/'index.html').read_text('utf8')
+        doc = (WEB/'index.html').read_text('utf8')
+        doc = doc.replace('@@FAVICON@@',favicon).replace('@@LOGO@@',logo.replace('<svg ','<svg aria-hidden="true" ',1))
         cover = ''
         if opts.img_prefix.startswith('https://') and d['curated']:
             url = opts.img_prefix+'figures/'+d['curated'][0]['id']+'.png'

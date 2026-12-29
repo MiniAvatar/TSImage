@@ -3,8 +3,8 @@
 每套模板由一个 Python 脚本、一份模拟 CSV 和对应的 SVG、PDF、PNG 组成。以专家路由为例，在仓库根目录执行
 
 ```sh
-python -m pip install -r requirements-tools.txt
-python templates/probe/routing.py --out output
+python -m pip install -r tools/requirements.txt
+python tools/templates/probe/routing.py --out output
 ```
 
 将自己的数据存成相同列名的 UTF-8 CSV，用 `--csv my_data.csv` 指定文件。对自制的模拟数据使用 `--simulated` 标注。每个脚本都支持 `--help`。
