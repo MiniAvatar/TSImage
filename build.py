@@ -353,6 +353,28 @@ def index_source(d, location, entry, edition, config, local=None, palettes=None)
     config['totals'] = [meta['articles'],meta['figures'],meta['mains'],meta['covered']]
     return core
 
+def gallery_covers(groups, origin, dest):
+    paths = {}
+    for group in groups:
+        for row, *_ in group['items']:
+            key = row[0]
+            if row[5] or row[6]&1 or key in paths:
+                continue
+            if not re.fullmatch(r'[a-zA-Z0-9_.-]+',key):
+                raise ValueError(key)
+            src = origin/'368'/(key+'.webp')
+            if not src.is_file():
+                continue
+            if origin not in src.resolve().parents:
+                raise ValueError('Invalid preview path')
+            data = src.read_bytes()
+            if data[:4]!=b'RIFF' or data[8:12]!=b'WEBP':
+                raise ValueError(key)
+            target = 'atlas/home-gallery/'+hashlib.sha256(data).hexdigest()[:24]+'.webp'
+            atom(dest/target,data)
+            paths[key] = target
+    return paths
+
 def preview_batches(lead, origin, dest):
     script = (WEB/'batch.js').read_text('utf8').strip()
     for start in range(0,min(9,len(lead)),3):
@@ -430,6 +452,7 @@ def build(opts):
             conf['preview'] = 'atlas/home-' + digest.hexdigest()[:12] + '/'
             for file, name in jobs:
                 atom(dest/conf['preview']/name, file.read_bytes())
+            conf['covers'] = gallery_covers(conf['previews'], origin, dest)
         label = RANGES[edition]
         if opts.with_indices:
             conf['downloads']['table'] = opts.index_prefix+'TSImage_index.zip'

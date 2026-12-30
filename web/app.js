@@ -108,7 +108,8 @@ if (location.protocol!=='file:' || external(conf.pictures)) {
       return
     }
     const key=im.closest('[data-key]')?.dataset.key
-    if (conf.preview && im.src.includes('/'+conf.preview) && key && /^[a-zA-Z0-9_.-]+$/.test(key)) {
+    const cover=conf.covers?.[key]
+    if (key && /^[a-zA-Z0-9_.-]+$/.test(key) && ((conf.preview && im.src.includes('/'+conf.preview)) || (cover && im.src.endsWith('/'+cover)))) {
       im.removeAttribute('srcset')
       im.src=conf.pictures+'thumbs/'+key+'.webp'
       return
@@ -171,7 +172,7 @@ const cite = r => itemTitle(r) || (pub(r) ? r.art.kind+(r.art.number ? ' · '+fi
 const figNo = n => /^T\d+$/.test(n) ? 'Table '+n.slice(1) : /^\d+|^[a-z]\.?\d+/i.test(n) ? 'Fig. '+n : String(n || '')
 const artRoot=conf.staticArt?'':conf.pictures
 const thumbnail = r => pub(r) ? artRoot+r.art.mini : conf.pictures+'thumbs/'+r[0]+'.webp'
-const preview = r => conf.preview && !pub(r) && (r[5] || (r[6]&1)) ? conf.preview+'368/'+r[0]+'.webp' : thumbnail(r)
+const preview = r => conf.covers?.[r[0]] || (conf.preview && !pub(r) && (r[5] || (r[6]&1)) ? conf.preview+'368/'+r[0]+'.webp' : thumbnail(r))
 const full = r => !pub(r) && conf.originals && ((r[6]&1) || (conf.originals==='methods' && r[5]))
   ? 'original/'+r[0]+'.png' : pub(r) ? artRoot+r.art.path : conf.pictures+'figures/'+r[0]+'.png'
 const slideUrl=(r,n)=>artRoot+r.art.path.replace(/-\d{3}\.webp$/,'-'+String(n).padStart(3,'0')+'.webp')
@@ -493,7 +494,7 @@ const tablet = matchMedia('(max-width: 1030px)')
 const cols = () => mobile.matches ? 2 : tablet.matches ? 3 : 4
 function thumb(r,alt,eager=false) {
   eager=eager && (!holdGrid || dialog.open)
-  const packed=Number.isInteger(r.tile)
+  const packed=Number.isInteger(r.tile) && !conf.covers?.[r[0]]
   const lazy=eager&&!packed?'src':'data-src'
   const tile=packed?` data-tile="${r.tile}" data-id="${html(r[0])}"${eager?' data-now':''}`:''
   return `<img ${lazy}="${html(preview(r))}"${tile} width="${r[8]}" height="${r[9]}" decoding="async" loading="${eager?'eager':'lazy'}" ${eager?'fetchpriority="high"':''} alt="${html(alt)}">`
@@ -882,7 +883,9 @@ async function paint(keep=false) {
   if (keep) restoreCount=Math.max(restoreCount,Math.min(192,resultsKept))
   try {
     if (listViews.has(s.view) && db.remaining) {
-      await expandIndex()
+      const pending=expandIndex()
+      if (lastBase==='#gallery' && !previewed && !showing && !keep && (!conf.tiles || conf.covers)) paintFirst()
+      await pending
       if (!isRunning(n)) return
     }
     let head=activeBar()
